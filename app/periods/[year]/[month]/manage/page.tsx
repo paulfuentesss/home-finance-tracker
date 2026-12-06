@@ -70,9 +70,12 @@ export default async function ManagePage({ params }: PageProps<"/periods/[year]/
   const now = new Date();
 
   return (
+    // Left: how the money splits. Right: the household and upkeep — Backup near the top so it
+    // shows without scrolling, Housemates last since it's the card that grows.
     <PageEnter className="grid items-start gap-6 lg:grid-cols-2">
       <div className="space-y-6">
         <ManageBills view={view} />
+        <MeralcoPoints view={view} />
         <ManageSharedColumns view={view} />
       </div>
       <div className="space-y-6">
@@ -91,7 +94,7 @@ export default async function ManagePage({ params }: PageProps<"/periods/[year]/
             canRetry: e.provider !== null && e.amount !== null && e.billYear !== null,
           }))}
         />
-        <MeralcoPoints view={view} />
+        <BackupCard lastBackupAt={lastBackupAt} />
         <ManageMembers
           viewerId={viewer.memberId}
           houseBudgetEmoji={view.houseBudgetEmoji}
@@ -108,7 +111,6 @@ export default async function ManagePage({ params }: PageProps<"/periods/[year]/
             notifications: pushDevices.get(m.id) ?? 0,
           }))}
         />
-        <BackupCard lastBackupAt={lastBackupAt} />
       </div>
     </PageEnter>
   );

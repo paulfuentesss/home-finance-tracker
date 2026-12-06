@@ -61,11 +61,13 @@ export function ManageSkeleton() {
     <Loading className="grid items-start gap-6 lg:grid-cols-2">
       <div className="space-y-6">
         <CardSkeleton rows={5} />
+        <CardSkeleton rows={5} />
         <CardSkeleton rows={3} />
       </div>
       <div className="space-y-6">
         <CardSkeleton rows={2} />
-        <CardSkeleton rows={4} />
+        <CardSkeleton rows={2} />
+        <CardSkeleton rows={6} />
       </div>
     </Loading>
   );
