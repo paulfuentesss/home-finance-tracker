@@ -19,9 +19,12 @@
   They're listed with a grey dot and a "view only" badge. Their role is set when they're added
   (remove and re-add to change it). A former housemate can't be re-added as view only
   ([settlement-rules.md → Adding](../settlement-rules.md)).
-- **On a phone** each row of the housemates list (the House Budget's too) starts closed, showing
-  the name, its badges and Remove; tapping the name opens the login email, emoji and last seen.
-  On a wide screen every row is open. The other cards on the tab don't fold.
+- **Layout:** on a wide screen the left column is how the money splits (Bill Columns, Meralco
+  Points, Shared Columns) and the right is the household and upkeep (Bill Inbox, Backup,
+  Housemates); on a phone they stack in that order.
+- Each row of the housemates list (the House Budget's too) starts closed on every screen size,
+  showing the name, its badges and Remove; tapping the name opens the login email, emoji and last
+  seen. The other cards on the tab don't fold ([decisions.md](../decisions.md), 2026-12-06).
 - **Emoji:** each person can have an emoji, shown in place of their colour dot everywhere a name
   appears (Split Table, Who owes what, Advances, Settle Up, Receipts, the account menu, How it
   works). Type or paste one into the **Emoji** field under their name (Enter or click away

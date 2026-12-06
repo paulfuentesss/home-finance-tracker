@@ -1302,3 +1302,14 @@ itself; PA switches the ones that went to his accounts.
 **Instead of:** logging a Paid back plus a matching Spent (two lines per payback, and a "Spent"
 that isn't spending), or a running "to refill" total (it drifts as soon as PA withdraws for
 anything else, and a Cash in already records the refill).
+
+## 2026-12-06 — Manage: housemate rows fold on desktop too; cards regrouped
+**Decision:** each Housemates row starts closed on every screen size (name, badges and Remove;
+tap the name for login email, emoji and last seen). The cards are regrouped: left is how the money
+splits (Bill Columns, Meralco Points, Shared Columns), right is the household and upkeep (Bill
+Inbox, Backup, Housemates last).
+**Why:** with six people and every row open on desktop, the right column ran far past the left
+and Backup sat below the fold. Every badge still shows on a closed row, so the list still answers
+"who can log in / has the app" at a glance; the details are edited rarely.
+**Instead of:** keeping rows open and only moving Backup (the page stays as long), or a full-width
+Housemates grid (more layout code for a card that's mostly read, not edited).

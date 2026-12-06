@@ -237,9 +237,10 @@ export function ManageMembers({
 }
 
 /**
- * One row of the list. On a phone it starts closed, showing only `title` (and `actions`);
- * tapping the title opens the rest. From lg up it's always open — the same fold as the
- * Billers cards (components/billers.tsx).
+ * One row of the list. It starts closed on every screen size, showing only `title` (and
+ * `actions`); tapping the title opens the rest. Unlike the Billers cards
+ * (components/billers.tsx), it doesn't open by itself on desktop: six open rows pushed the
+ * rest of Manage below the fold (docs/decisions.md, 2026-12-06).
  */
 function FoldRow({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -249,17 +250,17 @@ function FoldRow({ title, actions, children }: { title: ReactNode; actions?: Rea
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          className="flex flex-1 items-center justify-between gap-2 text-left lg:pointer-events-none"
+          className="flex flex-1 items-center justify-between gap-2 text-left"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen(!open)}
         >
           {title}
-          <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform lg:hidden", open && "rotate-180")} />
+          <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
         </button>
         {actions}
       </div>
-      <div id={bodyId} className={cn(!open && "hidden", "lg:block")}>
+      <div id={bodyId} className={cn(!open && "hidden")}>
         {children}
       </div>
     </li>
