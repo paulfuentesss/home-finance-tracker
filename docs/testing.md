@@ -7,7 +7,7 @@ database or React: the money math and rules are pure code in `lib/`. The excepti
 still offline: `invites.test.ts` runs `lib/invites.ts` against a fake database and a fake
 Supabase, `actions-guard.test.ts` reads the source files, and the [database tests](#database-tests)
 (`backup`, `month-close`, `month-start`, `periods`, `bill-import`, `reminder-send`,
-`seen-route`, `cash-drawer-data`, `drawer-flag-actions`) run a real Postgres in memory (PGlite),
+`seen-route`, `cash-drawer-data`, `drawer-flag-actions`, `payment-proof-actions`) run a real Postgres in memory (PGlite),
 never the live database.
 
 **CI:** GitHub Actions runs `npm run typecheck`, `npm run lint`, `npm test` and a production
@@ -44,6 +44,7 @@ keep it that way.
 | `lib/helper.test.ts` | The Helper: what's handed over, who paid and the month's bill, the month's totals, her debt after each entry and where it first goes below ₱0, ledger order; the "Log a visit" form's cash line (typed amounts, empty Taken off, more taken off than her pay, amounts the server refuses) |
 | `lib/cash-drawer.test.ts` | The Cash Drawer's ledger: the order (money in before money out on a day, then the order they were logged), how many months the list draws, what's left after each line, cash on hand, where it first went below ₱0, what each person owes (names matched regardless of capitals or spaces), paying back too much; a payback to the bank or e-wallet clearing the loan without adding cash; the "Paid from the cash drawer" rule (admin, own payment, a date; a housemate's save leaves it); a typed entry's person only on a loan, and Paid to only on a paid back |
 | `lib/cash-drawer-data.test.ts` | The Cash Drawer's database side (PGlite): saving, editing and deleting its own entries; refused, writing nothing, when someone would have paid back more than they borrowed (too big, a loan shrunk or deleted, moved to another name); the tab reading flagged Helper entries (what was handed over) and advances into one ledger with links to their months, a day's lines in the order each table's rows were saved, and only for the admin; a payback switched between bank / e-wallet and the drawer moving cash on hand but not what's owed; the checks on dates, the starting debt, loans' names and `to_account` only on a paid back |
+| `lib/payment-proof-actions.test.ts` | A payment saved with its transfer screenshot through the real Server Actions (PGlite; login, refreshes, pushes and Storage faked): PA's Record payment with none or an empty one as before, with one its proof row under the month; a file that isn't an image, two of the same person or a closed month refused before anything uploads; nothing saved when the upload fails; the file removed again when the month closes during the upload; refused to a housemate. "I paid" on the same path: a waiting payment into the House Budget with their proof, still requiring it, and not for the collector |
 | `lib/drawer-flag-actions.test.ts` | "Paid from the cash drawer" through the real Server Actions (PGlite; login, refreshes and redirects stubbed): the admin ticking and unticking it on a Helper visit, early pay and an advance he paid; refused on someone else's payment or without a date, saving nothing; never set by a housemate, and a housemate's edit leaving it alone; a plain visit saved as before; the split (Finals, Helper bill) identical flagged or not; the month pages carrying it for the admin, never for a housemate |
 | `lib/backup-reminder.test.ts` | When the backup reminder shows: a month started or closed after the last backup, none yet, a month reclosed |
 | `lib/invites.test.ts` | Inviting / un-inviting: the order of the database and Supabase calls, rolling back a new login, never reusing a leftover one |
@@ -183,7 +184,8 @@ so delete the test payments afterwards:
    opens; **Open original** opens it in a new tab. Keep attaching: at the limit
    (`MAX_RECEIPTS_PER_ITEM`) Attach turns into a note, and picking more files than are left
    attaches none.
-3. Record a payment on Settle Up; attach its proof in the Payments section.
+3. Record a payment on Settle Up with a screenshot picked in the dialog: it shows on the payment.
+   Record another without one, then attach its proof in the Payments section.
 4. Try a file that isn't an image (a PDF, or a `.txt` renamed `.png`): refused with a message.
 5. Delete a proof from the viewer; then delete a bill or payment that has proof. Its files are
    gone from the bucket.
