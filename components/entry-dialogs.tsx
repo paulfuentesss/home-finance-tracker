@@ -614,6 +614,16 @@ async function prepareProof(formData: FormData): Promise<FormData | { error: str
   return formData;
 }
 
+/** Record payment's screenshot is optional: none picked, none sent; one picked, shrunk like I paid's. */
+async function prepareOptionalProof(formData: FormData): Promise<FormData | { error: string }> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    formData.delete("file");
+    return formData;
+  }
+  return prepareProof(formData);
+}
+
 function SubmitPaymentForm({
   view,
   owed,
@@ -697,6 +707,8 @@ function PaymentForm({
 }: Props & { payment?: ViewPayment; prefill?: PaymentPrefill; onDone: () => void }) {
   const { state, pending, previewing, onSubmit } = useDialogForm(payment ? updatePayment : addPayment, onDone, {
     saved: payment ? "Payment saved" : "Payment recorded",
+    // Only a new payment has the screenshot field; more proofs go on the Receipts tab.
+    prepare: payment ? undefined : prepareOptionalProof,
   });
   const [typed, setTyped] = useState(prefill ? fromCentavos(prefill.amount) : "");
   const typedAmount = parseMoneyInput(typed);
@@ -759,6 +771,12 @@ function PaymentForm({
               ? `${partyName(prefill.toMemberId, memberOf)} will owe the difference back.`
               : `${partyName(prefill.fromMemberId, memberOf)} will be owed the difference.`}
           </p>
+        )}
+        {!payment && (
+          <Field label="Screenshot of the transfer (optional)" htmlFor="file">
+            {/* No `capture`, like I paid: most proofs are screenshots, e.g. one sent by chat. */}
+            <Input id="file" name="file" type="file" accept="image/*" />
+          </Field>
         )}
         <Field label="Note (optional)" htmlFor="note">
           <Input id="note" name="note" placeholder="GCash" defaultValue={payment?.note ?? ""} maxLength={120} />
