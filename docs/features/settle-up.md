@@ -14,8 +14,10 @@
   its choice; wider screens always show the normal layout.
 - **PA:** one tap records a payment (the amount is pre-filled; partial amounts are fine, and
   the form lets PA change who paid whom; either side can be the House Budget). It counts right
-  away. When there's nothing to tap (everyone settled, or a problem stops the numbers), a plain
-  "Record a payment" button takes its place.
+  away. The form takes the **transfer's screenshot (optional)**, e.g. one a housemate sent by
+  chat, saved with the payment; more go on the Receipts tab. When there's nothing to tap
+  (everyone settled, or a problem stops the numbers), a plain "Record a payment" button takes
+  its place.
 - **A housemate: "I paid"** on their own row, in the latest open month — the amount (what they
   owe, pre-filled), the date, a note and the **transfer's screenshot (required)**. It's money
   into the House Budget and shows as **Waiting for PA**: not counted yet. If they already have
@@ -48,8 +50,10 @@
   `getPeriodReceipts`).
 - UI: `components/settle-up.tsx` (Waiting for you, suggestions, payments list with Confirm /
   Reject / Cancel, close / reopen section); the payment and **I paid** dialogs in
-  `components/entry-dialogs.tsx` (I paid shrinks the screenshot first: `useDialogForm`'s
-  `prepare`); the count on Settle Up in `components/period-nav.tsx` (`SidebarNav`).
+  `components/entry-dialogs.tsx` (both shrink the screenshot first: `useDialogForm`'s
+  `prepare`). `submitPayment` and `addPayment` (when given a screenshot) save the payment and its
+  proof through `savePaymentWithProof` in `actions.ts`; the count on Settle Up in
+  `components/period-nav.tsx` (`SidebarNav`).
 - Math: `suggestedPayments`, `computeMonth` and `houseBudgetMonth` in `lib/settlement.ts` (pure,
   tested) count only `confirmed` payments; `closeCheck` / `startCheck` in `lib/month-lock.ts`
   wait for pending ones. A payment side is a `Party`: a member id or `HOUSE_BUDGET`, stored as

@@ -685,13 +685,44 @@ function paymentColumns(data: PaymentInput) {
   };
 }
 
+const addPaymentSchema = paymentSchema.extend({
+  periodId: id,
+  // The transfer's screenshot, optional (e.g. one a housemate sent by chat). Left out by the
+  // dialog when none was picked; an empty file counts as none too.
+  file: z.instanceof(File).optional(),
+});
+
 export async function addPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return run("admin", paymentSchema.extend({ periodId: id }), formData, async ({ periodId, ...data }) => {
-    await db.transaction(async (tx) => {
-      const { order } = await loadOpenPeriod(tx, periodId);
+  return run("admin", addPaymentSchema, formData, async ({ periodId, file, ...data }, viewer) => {
+    const check = async (tx: Tx) => {
+      const { period, order } = await loadOpenPeriod(tx, periodId);
       checkPaymentMembers(order, data);
-      await tx.insert(payments).values({ periodId, ...paymentColumns(data) });
-    });
+      return period;
+    };
+    const insert = async (tx: Tx) => {
+      const [payment] = await tx
+        .insert(payments)
+        .values({ periodId, ...paymentColumns(data) })
+        .returning({ id: payments.id });
+      return payment.id;
+    };
+    if (!file || file.size === 0) {
+      await db.transaction(async (tx) => {
+        await check(tx);
+        await insert(tx);
+      });
+      return;
+    }
+    await savePaymentWithProof(
+      file,
+      viewer,
+      () => db.transaction(check),
+      async (tx) => {
+        // Again: the month may have closed during the upload.
+        await check(tx);
+        return insert(tx);
+      },
+    );
   });
 }
 
@@ -740,21 +771,11 @@ const submitPaymentSchema = z.object({
 export async function submitPayment(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return run("member", submitPaymentSchema, formData, async ({ periodId, file, ...data }, viewer) => {
     if (file.size === 0) throw new ActionError("Attach the screenshot of your transfer.");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const checked = checkReceiptFile(bytes);
-    if (!checked.ok) throw new ActionError(checked.error);
-    // Checked before uploading too, so a refused payment never uploads a file.
-    const { period } = await db.transaction((tx) => loadPaymentTarget(tx, periodId, viewer));
-
-    // Uploaded outside any transaction (like uploadReceipt), then saved with the payment.
-    const path = receiptObjectPath(period.year, period.month, randomUUID(), checked.contentType);
-    const { error } = await receiptStorage().upload(path, bytes, { contentType: checked.contentType, upsert: false });
-    if (error) {
-      console.error("Payment proof upload failed", error);
-      throw new ActionError("Couldn't upload the screenshot. Please try again.");
-    }
-    try {
-      await db.transaction(async (tx) => {
+    const period = await savePaymentWithProof(
+      file,
+      viewer,
+      async () => (await db.transaction((tx) => loadPaymentTarget(tx, periodId, viewer))).period,
+      async (tx) => {
         // Locked and checked again: PA may have started the next month or closed this one meanwhile.
         await lockPeriod(tx, periodId);
         await loadPaymentTarget(tx, periodId, viewer);
@@ -770,24 +791,58 @@ export async function submitPayment(_prev: ActionState, formData: FormData): Pro
             status: "pending",
           })
           .returning({ id: payments.id });
-        await tx.insert(receipts).values({
-          storagePath: path,
-          contentType: checked.contentType,
-          sizeBytes: bytes.length,
-          originalName: cleanFileName(file.name),
-          paymentId: payment.id,
-          uploadedById: viewer.memberId,
-        });
-      });
-    } catch (error) {
-      await removeReceiptFilesQuietly([path]);
-      throw error;
-    }
+        return payment.id;
+      },
+    );
     // After the response: a push never slows down or fails the save (lib/push.ts).
     if (!isAdmin(viewer)) {
       after(() => pushToAdmin(paymentSentPush({ name: viewer.name, year: period.year, month: period.month })));
     }
   });
+}
+
+/**
+ * Saves a new payment together with its transfer screenshot: a housemate's "I paid", or PA's
+ * Record payment with one attached. The file's real type and size are checked, then `check` runs
+ * (so a refused payment never uploads a file) and returns the payment's month. The file is
+ * uploaded outside any transaction (like uploadReceipt), then `save` checks again and inserts the
+ * payment, returning its id, in the same transaction as the proof's row. If saving fails, the
+ * file is removed again.
+ */
+async function savePaymentWithProof<P extends { year: number; month: number }>(
+  file: File,
+  viewer: Viewer,
+  check: () => Promise<P>,
+  save: (tx: Tx) => Promise<number>,
+): Promise<P> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const checked = checkReceiptFile(bytes);
+  if (!checked.ok) throw new ActionError(checked.error);
+  const period = await check();
+
+  const path = receiptObjectPath(period.year, period.month, randomUUID(), checked.contentType);
+  const { error } = await receiptStorage().upload(path, bytes, { contentType: checked.contentType, upsert: false });
+  if (error) {
+    console.error("Payment proof upload failed", error);
+    throw new ActionError("Couldn't upload the screenshot. Please try again.");
+  }
+  try {
+    await db.transaction(async (tx) => {
+      const paymentId = await save(tx);
+      await tx.insert(receipts).values({
+        storagePath: path,
+        contentType: checked.contentType,
+        sizeBytes: bytes.length,
+        originalName: cleanFileName(file.name),
+        paymentId,
+        uploadedById: viewer.memberId,
+      });
+    });
+  } catch (error) {
+    await removeReceiptFilesQuietly([path]);
+    throw error;
+  }
+  return period;
 }
 
 /** A housemate cancels their own waiting or rejected payment (and its proof). */

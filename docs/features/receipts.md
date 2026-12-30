@@ -22,7 +22,8 @@ comes with its screenshot ([settle-up.md](settle-up.md)).
   the people in the payment see (the House Budget side is PA's; `canSeePaymentProof` in
   `lib/permissions.ts`); everyone still sees the payment and its amount.
 - A housemate's own payment proof comes from "I paid" ([settle-up.md](settle-up.md)), uploaded
-  the same way (shrunk in the browser, checked on the server); PA can attach more to it.
+  the same way (shrunk in the browser, checked on the server); PA can attach more to it. PA's
+  **Record payment** can take one too (optional), saved with the payment the same way.
 - Receipts never change the math.
 
 ## How it's built

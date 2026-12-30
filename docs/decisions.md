@@ -1313,3 +1313,14 @@ and Backup sat below the fold. Every badge still shows on a closed row, so the l
 "who can log in / has the app" at a glance; the details are edited rarely.
 **Instead of:** keeping rows open and only moving Backup (the page stays as long), or a full-width
 Housemates grid (more layout code for a card that's mostly read, not edited).
+
+## 2026-12-30 — Record payment takes the transfer's screenshot, optionally
+**Decision:** PA's Record payment (new payments only) has an optional screenshot field, saved
+with the payment the same way as "I paid" (`savePaymentWithProof`, shared by both).
+**Why:** housemates often send the screenshot by chat instead of tapping "I paid", and PA then
+records the payment himself; with no field there, the proof never got in unless he remembered the
+Receipts tab. Optional, unlike "I paid": PA records cash and his own transfers too, which may
+have no screenshot. One file, like "I paid" (one per Server Action, `bodySizeLimit`); more, and
+proofs for a payment already recorded, go on the Receipts tab.
+**Instead of:** a field on Edit as well (it would need the Receipts tab's per-payment limit check;
+the Receipts tab already does that), or required (blocks cash payments).
